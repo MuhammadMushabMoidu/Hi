@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101119">
+<title>Hi</title>
+<style>
+body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at center,#202234,#101119 65%)}
+button{width:148px;aspect-ratio:1;border-radius:50%;border:1px solid #ffffff91;color:#19162e;font:600 36px system-ui;letter-spacing:-1px;background:linear-gradient(145deg,#eeeaff,#b6a3ff);box-shadow:0 0 0 8px #ffffff08,0 0 0 9px #ffffff10,0 22px 60px #090717aa,inset 0 -5px 10px #4832ad30;transition:transform .18s;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.94)}
+button:focus-visible{outline:3px solid white;outline-offset:12px}
+button:disabled{opacity:1;cursor:default}
+button.done{background:linear-gradient(145deg,#ddfff1,#75e5b8)}
+button.failed{background:#ffccbc;font-size:25px}
+</style>
+<button aria-live="polite" type="button">Hi</button>
+<script>
+const b=document.querySelector('button')
+let key=''
+let reset
+function readLink(){
+  const next=location.hash.slice(1)
+  try{
+    if(next) sessionStorage.setItem('k',next)
+    key=next || sessionStorage.getItem('k') || ''
+  }catch{key=next || key}
+  if(location.hash) history.replaceState(null,'','/')
+  if(reset){
+    clearTimeout(reset)
+    reset=null
+    b.textContent='Hi'
+    b.disabled=false
+    b.className=''
+  }
+}
+readLink()
+if(typeof window!=='undefined') window.addEventListener('hashchange',readLink)
+b.onclick=async()=>{
+  if(b.disabled)return
+  b.disabled=true
+  b.className=''
+  b.textContent='…'
+  let ok=false
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),120000)
+  try{
+    if(key){
+      const r=await fetch('/go',{method:'POST',cache:'no-store',redirect:'error',
+        headers:{Authorization:'Bearer '+key},signal:controller.signal})
+      ok=r.ok && (await r.json()).ok===true
+    }
+  }catch{}finally{
+    clearTimeout(timer)
+    b.textContent=ok?'OK':'NOT'
+    b.className=ok?'done':'failed'
+    reset=setTimeout(()=>{b.textContent='Hi';b.className='';b.disabled=false},6000)
+  }
+}
+</script>
+</html>

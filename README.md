@@ -1,0 +1,61 @@
+# Hi
+
+Personal, manual check-in shortcut for Grovex. Only tap Hi when you are starting work and permitted to use this shortcut. Opening the page does nothing. OK means today's card showed a saved arrival after reload, including an existing arrival. NOT means no arrival was confirmed, which can include an unavailable portal. The result returns to Hi in six seconds. If a click might have been sent, later taps only read the status for that day until confirmed or the process restarts. Check the portal before restarting to avoid duplicates. Never schedules actions, checks out, or supplies a simulated location.
+
+## Windows setup
+
+1. Right-click the ZIP and choose **Extract All**. Use a fresh folder. Opening index.html by itself cannot start the service.
+2. Install 64-bit Python 3.12 from https://www.python.org/downloads/windows/ if needed. Include the Python launcher or add Python to PATH.
+3. Double-click **Verify.cmd** for a read-only login test or **Start.cmd** for normal use. The first launch creates a local environment and installs dependencies. It checks for Playwright Chromium, Microsoft Edge and Google Chrome before downloading Chromium. Internet access is required for setup.
+4. Enter your Grovex email and password in the terminal. Password typing stays invisible. Use the Grovex password login. Google-only login and interactive MFA are unsupported.
+5. Start.cmd opens the private page automatically. If your browser does not open, use the full link printed in the terminal. Leave the terminal open. Ctrl+C stops the server. A restart creates a new private link. Do not share the link.
+
+If setup fails, keep the last error lines. Hide any private links or account details before sharing a screenshot. A port conflict usually means another copy is still running. If you moved a previous installation, extract a fresh copy without the old .venv folder.
+
+### Manual PowerShell alternative
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe app.py
+```
+
+Enter the email and password in the terminal. The password prompt hides input. Open the full private link printed there. Keep the terminal running. Restarting creates a new link by default. Session cookies and local storage stay in process memory between taps. The server uses its own browser session, separate from Safari. The first tap is live. The portal must have compatible English controls. MFA, location prompts, changed labels or an unrecognized page may prevent completion. Verify the first real result directly.
+
+## Read-only verification
+
+Before the first live tap, run this from the project directory, with the same environment as above.
+
+```powershell
+.\.venv\Scripts\python.exe app.py --verify
+```
+
+It can sign in and inspect Today but cannot press Check in. A result of ready means a check-in control was found. A result of saved means an arrival was found. Unknown or a timeout means the portal needs manual inspection. Run app.py without the flag to start the service. For a missing Chromium download, set `$env:BROWSER_CHANNEL = "msedge"` or `$env:BROWSER_CHANNEL = "chrome"` before launching if that browser is installed.
+
+The app assumes the English Grovex login at /login and a Today card with a Check in button or a Came at time. A saved arrival counts even after checkout. The server uses India time for duplicate prevention. Only run one instance. No local history is stored across restarts.
+
+## Phone
+
+The default link works on the host computer only. To use an iPhone, run one copy on a trusted machine with a private HTTPS reverse proxy pointing to 127.0.0.1:8787. For example, with Tailscale installed and connected to the same private network on both devices, on an unused host run this in a separate terminal and keep it running.
+
+```powershell
+tailscale serve http://127.0.0.1:8787
+```
+
+Use the HTTPS address it provides without a trailing slash. In the project terminal run
+
+```powershell
+$env:PUBLIC_ORIGIN = Read-Host "HTTPS origin"
+$env:ACCESS_KEY = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
+"$env:PUBLIC_ORIGIN/#$env:ACCESS_KEY"
+.\.venv\Scripts\python.exe app.py
+```
+
+Save the complete printed link privately before opening it in Safari. The fragment disappears from the address bar. Anyone with that link and network access can trigger the action. Rotate the key by restarting with a fresh one. Never use a public proxy or share the link. The portal sees the host machine's network. Follow workplace location and device rules.
+
+## GitHub
+
+Upload source files only to a private repository. Never upload credentials, browser profiles or the private link. GitHub Pages cannot run this backend. For unattended server startup use a secret manager to set PORTAL_EMAIL and PORTAL_PASSWORD. Run offline browser tests using the same Python environment with `python -m unittest -v` after installing Chromium.
+
+For logic-only tests run `python -m unittest test_logic`. The simulated timeout printed by the lost-response test is expected. With Node 18+ installed, run `node test_ui.cjs` to test the button.
