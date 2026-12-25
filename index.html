@@ -65,7 +65,10 @@ b.onclick=async()=>{
   b.disabled=true
   b.className=''
   b.textContent='…'
-  let ok=false
+  let ok=false, opening=false
+  const portal='https://app.grovexmarketing.com/staff/attendance'
+  const notice=cloud?document.getElementById('notice'):null
+  if(notice){notice.hidden=true;notice.textContent=""}
   const controller=new AbortController()
   const timer=setTimeout(()=>controller.abort(),120000)
   try{
@@ -73,9 +76,18 @@ b.onclick=async()=>{
       const r=await fetch(statusTest?'/status':'/go',{method:'POST',credentials:'same-origin',redirect:'error',
         headers:{'X-Hi':'1','Content-Type':'application/json'},body:'{}',signal:controller.signal})
       if(r.status===401 || r.status===503){
-        const notice=document.getElementById('notice')
-        notice.textContent=r.status===401?'Connect this browser at /pair.':'Service setup incomplete.'
-        notice.hidden=false
+        if(!statusTest){
+          location.assign(portal)
+          opening=true
+          return
+        }
+        notice.textContent=r.status===401?'This browser is not connected. ':'Server login is incomplete. '
+        if(r.status===401){
+          const link=document.createElement('a')
+          link.href='/pair'
+          link.textContent='Connect browser'
+          notice.append(link)
+        }
       }
       ok=r.ok && (await r.json()).ok===true
     }else if(direct){
@@ -90,7 +102,17 @@ b.onclick=async()=>{
     }
   }catch{}finally{
     clearTimeout(timer)
-    if(direct){b.disabled=false;b.textContent="Hi";return}
+    if(direct || opening){b.disabled=false;b.textContent="Hi";return}
+    if(notice && !ok){
+      if(!notice.textContent){
+        notice.textContent='Unable to confirm. '
+      }
+      const manual=document.createElement('a')
+      manual.href=portal
+      manual.textContent='Open Grovex'
+      notice.append(manual)
+      notice.hidden=false
+    }
     b.textContent=ok?'OK':'NOT'
     b.className=ok?'done':'failed'
     reset=setTimeout(()=>{b.textContent='Hi';b.className='';b.disabled=false},6000)
