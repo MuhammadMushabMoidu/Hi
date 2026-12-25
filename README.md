@@ -4,6 +4,25 @@ Personal, manual check-in shortcut for Grovex. Only tap Hi when you are starting
 
 On each tap, the service reads the Grovex Today card. A confirmed afternoon arrival counts for the rest of that day. At the next tap after midnight India time, it discards the previous day's client-side data and pending attempts, keeps login cookies, and checks the current page again. There is no scheduled check-in.
 
+## Remote Chrome
+
+[Open the browser shortcut](https://muhammadmushabmoidu.github.io/Hi/?remote=1). Tapping Hi navigates the same tab to the official Grovex attendance page. Use the correct signed-in account there. This mode cannot read the portal from GitHub Pages or submit a check-in itself. Verify the Today card directly. Only use this route with a trusted browser.
+
+## Hosted one-button service
+
+A single Docker container serves both the page and authenticated API over the same HTTPS origin. Use a single instance behind the hosting provider's HTTPS proxy. The Docker image contains no secrets. Only use a provider approved for your workplace account. Never paste credentials, signed cookies or owner keys into chat, a URL, or GitHub.
+
+[Deploy the free Render blueprint](https://render.com/deploy?repo=https://github.com/MuhammadMushabMoidu/Hi). Check the plan and resources before deployment. On other Docker hosts, set PORTAL_EMAIL and PORTAL_PASSWORD as protected environment variables along with OWNER_KEY (at least 32 random characters) and PUBLIC_ORIGIN (bare HTTPS origin). The Render blueprint generates OWNER_KEY and the server detects its Render or Railway domain automatically. Use the host's environment settings for all secret values. Keep the owner key private.
+
+1. Open /pair on the **hosted service** in the browser you want to authorize. Click Get code. Keep the tab open.
+2. On your own trusted device, visit /approve on that same service. Enter the code and the generated owner key from the hosting dashboard. Verify the service domain and the requesting browser first. Leave the checkbox clear for read-only access. Checking it authorizes that browser to submit check-ins on your account for up to 24 hours.
+3. After approval, use /?status=1 on the hosted service to check today's status without submitting. The browser must keep its first-party cookie. Use / for the regular button. A read-only browser remains read-only even on the main page. Never use the GitHub Pages address for this pairing process.
+4. To change a browser's permission, pair it again. Rotate OWNER_KEY and restart to revoke all outstanding sessions immediately. New codes last five minutes. A restart clears pending codes and in-memory duplicate protection. After any uncertain result, verify the official portal before another submission.
+
+The free service may sleep. Waking it and loading Chromium can take time. No location, CAPTCHA, MFA or device requirements are bypassed. If Grovex needs an interactive sign-in, use the direct browser shortcut. /health only tests server availability. It does not inspect credentials or contact the portal.
+
+For automated tests install requirements-cloud.txt and Chromium, then run python -m unittest -v and node test_ui.cjs. Tests use fake portal data.
+
 ## iPhone with Safari
 
 This option uses your current Safari account and does not require a running computer.

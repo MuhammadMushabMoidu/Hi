@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hi · Connect</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#101119;color:#f4f2ff;font:16px/1.55 system-ui}
+main{width:min(90%,420px);padding:28px;background:#1d1e2d;border:1px solid #393b50;border-radius:26px}
+h1{letter-spacing:-1px;line-height:1.1}p{color:#c4c5dc}button,input{font:inherit;color:inherit;background:#101119;padding:14px;border-radius:12px;border:1px solid #53536a}
+button,input:not([type=checkbox]){width:100%;margin:8px 0 18px}button{background:#cbbeff;color:#161323;font-weight:650;cursor:pointer}
+output{display:block;overflow-wrap:anywhere;font-weight:600}a{color:#cbbeff}
+</style>
+<main>
+<section id="request" hidden><h1>Connect this browser</h1><p>Request a code and send it to the account owner for approval. Keep this tab open for up to five minutes.</p>
+<button id="start">Get code</button></section>
+<section id="owner" hidden><h1>Approve a browser</h1><p>Only approve a code you requested from a trusted browser. Permission lasts 24 hours.</p>
+<label>Pairing code<input id="code" maxlength="12" autocomplete="off"></label>
+<label>Owner key<input type="password" id="secret" autocomplete="off"></label>
+<label><input type="checkbox" id="allow"> Allow check-in as well as reading today’s status</label>
+<button id="grant">Approve</button></section>
+<output aria-live="polite"></output>
+<a href="/?status=1" hidden>Test status only</a>
+</main>
+<script>
+const el=id=>document.getElementById(id), out=document.querySelector('output')
+el(location.pathname==='/pair'?'request':'owner').hidden=false
+async function post(path,data={}){
+ const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Hi':'1'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)})
+ if(!res.ok)throw Error()
+ return res.json()
+}
+el('start').onclick=async()=>{
+ el('start').disabled=true
+ try{
+  const r=await post('/pair')
+  out.textContent=r.code
+  const end=Date.now()+300000
+  while(Date.now()<end){
+   await new Promise(done=>setTimeout(done,3500))
+   const result=await post('/claim')
+   if(result.ok){
+    out.textContent=result.mode==='live'?'Connected. Check-in enabled.':'Connected. Read only.'
+    document.querySelector('a').hidden=false
+    el('start').hidden=true
+    return
+   }
+  }
+ }catch{}
+ out.textContent='Connection expired or unavailable. Request another code.'
+ el('start').disabled=false
+}
+el('grant').onclick=async()=>{
+ const body={code:el('code').value,owner:el('secret').value,allow:el('allow').checked}
+ el('secret').value=''
+ try{await post('/approve',body);out.textContent='Approved. The requesting browser can now connect.'}
+ catch{out.textContent='Check the code, expiry and owner key.'}
+}
+</script></html>

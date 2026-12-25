@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: hi-remote
+    runtime: docker
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    envVars:
+      - key: OWNER_KEY
+        generateValue: true
+      - key: PORTAL_EMAIL
+        sync: false
+      - key: PORTAL_PASSWORD
+        sync: false

@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!requirements*.txt
+!cloud.py
+!app.py
+!index.html
+!pair.html

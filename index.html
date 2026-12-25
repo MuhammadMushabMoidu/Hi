@@ -22,6 +22,8 @@ button.failed{background:#ffccbc;font-size:25px}
 const b=document.querySelector('button')
 const hosted=location.origin==='https://muhammadmushabmoidu.github.io'
 const statusTest=!!location.search && new URLSearchParams(location.search).has('status')
+const cloud=document.documentElement?.dataset.service==='hi'
+const direct=hosted && location.search==='?remote=1'
 let key='', endpoint='/go', reset
 function readLink(){
   const next=location.hash.slice(1)
@@ -32,7 +34,7 @@ function readLink(){
     if(!value)value=sessionStorage.getItem(slot)||''
   }catch{}
   key=''
-  if(statusTest)return
+  if(statusTest || cloud || direct)return
   if(hosted){
     if(window.top!==window.self)return
     const params=new URLSearchParams(value)
@@ -67,7 +69,19 @@ b.onclick=async()=>{
   const controller=new AbortController()
   const timer=setTimeout(()=>controller.abort(),120000)
   try{
-    if(statusTest){
+    if(cloud){
+      const r=await fetch(statusTest?'/status':'/go',{method:'POST',credentials:'same-origin',redirect:'error',
+        headers:{'X-Hi':'1','Content-Type':'application/json'},body:'{}',signal:controller.signal})
+      if(r.status===401 || r.status===503){
+        const notice=document.getElementById('notice')
+        notice.textContent=r.status===401?'Connect this browser at /pair.':'Service setup incomplete.'
+        notice.hidden=false
+      }
+      ok=r.ok && (await r.json()).ok===true
+    }else if(direct){
+      location.assign('https://app.grovexmarketing.com/staff/attendance')
+      return
+    }else if(statusTest){
       document.getElementById('notice').hidden=false
     }else if(key){
       const r=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error',
@@ -76,6 +90,7 @@ b.onclick=async()=>{
     }
   }catch{}finally{
     clearTimeout(timer)
+    if(direct){b.disabled=false;b.textContent="Hi";return}
     b.textContent=ok?'OK':'NOT'
     b.className=ok?'done':'failed'
     reset=setTimeout(()=>{b.textContent='Hi';b.className='';b.disabled=false},6000)

@@ -152,7 +152,7 @@ def launch_browser(pw):
     raise PortalError("browser-unavailable")
 
 
-def run(diagnostic=False):
+def run(diagnostic=False, *, read_only=False):
     global state, last, pending, session_day
     if not lock.acquire(blocking=False):
         return False
@@ -194,14 +194,14 @@ def run(diagnostic=False):
                 ctx.route("**/*", guard)
                 page = ctx.new_page()
                 try:
-                    result = submit(page,email,password,read_only=diagnostic or status_only or pending == day,
+                    result = submit(page,email,password,read_only=diagnostic or status_only or read_only or pending == day,
                                     before_click=mark_attempt)
                 finally:
                     state = ctx.storage_state(indexed_db=True)
                 if diagnostic:
                     print("Read-only status:",result)
                     return result in ("ready","saved")
-                if status_only:
+                if status_only or read_only:
                     print("Read-only status:",result,flush=True)
                     return local_day() == day and result == "saved"
                 if local_day() == day and (result is True or result == "saved"):
