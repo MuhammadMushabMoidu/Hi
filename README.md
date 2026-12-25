@@ -2,6 +2,20 @@
 
 Personal, manual check-in shortcut for Grovex. Only tap Hi when you are starting work and permitted to use this shortcut. Opening the page does nothing. OK means today's card showed a saved arrival after reload, including an existing arrival. NOT means no arrival was confirmed, which can include an unavailable portal. The result returns to Hi in six seconds. If a click might have been sent, later taps only read the status for that day until confirmed or the process restarts. Check the portal before restarting to avoid duplicates. Never schedules actions, checks out, or supplies a simulated location.
 
+On each tap, the service reads the Grovex Today card. A confirmed afternoon arrival counts for the rest of that day. At the next tap after midnight India time, it discards the previous day's client-side data and pending attempts, keeps login cookies, and checks the current page again. There is no scheduled check-in.
+
+## GitHub Pages
+
+The plain public page has no account access. Download the repository ZIP, extract it and use the Windows setup below. Keep only one launcher open at a time. Use Status.cmd or Start.cmd until the updated index.html has been published. Do not enter any private link into an older page.
+
+- **Status.cmd** opens a local tab in read-only mode. Tap Hi to verify a saved arrival without ever pressing Check in. If there is no confirmed arrival, the result is NOT.
+- Only after this version of index.html has been deployed to GitHub Pages, **Pages.cmd** opens a paired Pages tab with check-in enabled. Tap Hi to check the current record and submit once only if ready. An existing arrival also returns OK.
+- **Start.cmd** keeps everything local and does not enable requests from Pages.
+
+Allow local network access for this site if prompted. If the browser blocks the connection, use the complete Direct fallback link printed by the launcher in the same mode. A new tab opened with the public address alone is unpaired. Always use the private link from your own launcher. The browser removes the fragment and keeps the pairing in session storage. Do not forward the private link, publish it, or share screenshots of the console. Close the server to revoke its temporary key. A configured ACCESS_KEY must be rotated separately. Trust all content served from this GitHub Pages origin before pairing because projects under the same origin share browser storage.
+
+For iPhone, follow the private HTTPS instructions below. After setting the environment variables, run .\Status.cmd or .\Pages.cmd in that PowerShell window and use the printed private link on your phone. The computer must remain on and reachable. A loopback link only works on the computer running the server.
+
 ## Windows setup
 
 1. Right-click the ZIP and choose **Extract All**. Use a fresh folder. Opening index.html by itself cannot start the service.

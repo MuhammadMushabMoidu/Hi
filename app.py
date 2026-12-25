@@ -13,6 +13,9 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
+PAGES = "https://muhammadmushabmoidu.github.io"
+pages_enabled = False
+status_only = False
 SITE = "https://app.grovexmarketing.com"
 TARGET = SITE + "/staff/attendance"
 ARRIVAL = re.compile(r"\bCame at\s+(?:0?[1-9]|1[012]):[0-5]\d\s*[AP]M\b", re.I)
@@ -128,6 +131,7 @@ def submit(page, email, password, *, read_only=False, before_click=None):
 
 
 pending = None
+session_day = None
 
 
 def local_day():
@@ -149,14 +153,22 @@ def launch_browser(pw):
 
 
 def run(diagnostic=False):
-    global state, last, pending
+    global state, last, pending, session_day
     if not lock.acquire(blocking=False):
         return False
     try:
+        day = local_day()
+        if session_day != day:
+            # Preserve login cookies but never restore yesterday's client-side data.
+            if state:
+                state = {"cookies": state.get("cookies", []), "origins": []}
+            session_day = day
+            if pending != day:
+                pending = None
+            last = 0
         if last and time.monotonic()-last < 5:
             return False
         last = time.monotonic()
-        day = local_day()
 
         def mark_attempt():
             global pending
@@ -182,13 +194,16 @@ def run(diagnostic=False):
                 ctx.route("**/*", guard)
                 page = ctx.new_page()
                 try:
-                    result = submit(page,email,password,read_only=diagnostic or pending == day,
+                    result = submit(page,email,password,read_only=diagnostic or status_only or pending == day,
                                     before_click=mark_attempt)
                 finally:
                     state = ctx.storage_state(indexed_db=True)
                 if diagnostic:
                     print("Read-only status:",result)
                     return result in ("ready","saved")
+                if status_only:
+                    print("Read-only status:",result,flush=True)
+                    return local_day() == day and result == "saved"
                 if local_day() == day and (result is True or result == "saved"):
                     pending = None
                     return True
@@ -209,6 +224,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def reply(self,status,data=b"",mime="application/json"):
         self.send_response(status)
+        if pages_enabled and self.headers.get("Origin") == PAGES and self.path == "/go":
+            self.send_header("Access-Control-Allow-Origin",PAGES)
+            self.send_header("Vary","Origin")
+            self.send_header("Access-Control-Allow-Methods","POST")
+            self.send_header("Access-Control-Allow-Headers","Authorization")
+            self.send_header("Access-Control-Allow-Private-Network","true")
         self.send_header("Content-Type",mime)
         self.send_header("Content-Length",str(len(data)))
         self.send_header("Cache-Control","no-store")
@@ -222,8 +243,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, HOME, "text/html; charset=utf-8")
         self.reply(404)
 
+    def do_OPTIONS(self):
+        if (pages_enabled and self.path == "/go" and self.headers.get("Origin") == PAGES
+                and self.headers.get("Access-Control-Request-Method") == "POST"):
+            return self.reply(204)
+        return self.reply(403)
+
     def do_POST(self):
-        if (self.path != "/go" or self.headers.get("Origin") != origin or
+        allowed = (origin,PAGES) if pages_enabled else (origin,)
+        if (self.path != "/go" or self.headers.get("Origin") not in allowed or
             not secrets.compare_digest(self.headers.get("Authorization","").encode(),("Bearer "+key).encode())):
             print("Access denied. Reopen the newest complete private link.",flush=True)
             return self.reply(403)
@@ -242,7 +270,9 @@ if __name__ == "__main__":
         except Exception:
             sys.exit("No usable browser detected.")
         sys.exit(0)
-    if sys.argv[1:] not in ([],["--open"],["--verify"]):
+    pages_enabled = sys.argv[1:] == ["--pages"]
+    status_only = sys.argv[1:] == ["--status"]
+    if not pages_enabled and sys.argv[1:] not in ([],["--open"],["--verify"],["--status"]):
         sys.exit("Use --open or --verify.")
     email = os.environ.pop("PORTAL_EMAIL", None) or input("Email: ").strip()
     password = os.environ.pop("PORTAL_PASSWORD",None) or getpass.getpass("Password: ")
@@ -259,9 +289,33 @@ if __name__ == "__main__":
         server = ThreadingHTTPServer(("127.0.0.1",port),Handler)
     except OSError:
         sys.exit(f"Cannot open port {port}. Close any previous Hi window and try again.")
-    if "PUBLIC_ORIGIN" not in os.environ:
+    if pages_enabled:
+        # Never hand a pairing key to the old static-only client.
+        from urllib.request import urlopen
+        try:
+            with urlopen(PAGES+"/Hi/",timeout=10) as remote:
+                published = (remote.geturl() == PAGES+"/Hi/" and
+                             remote.read(len(HOME)+1024).replace(b"\r\n", b"\n") == HOME.replace(b"\r\n", b"\n"))
+        except OSError:
+            published = False
+        if not published:
+            pages_enabled = False
+            print("Matching Pages version unavailable. Using direct private link.")
+    if pages_enabled:
+        from urllib.parse import urlencode
+        import webbrowser
+        if urlsplit(origin).path or urlsplit(origin).query or urlsplit(origin).fragment or urlsplit(origin).username:
+            sys.exit("Use a bare server origin")
+        link = PAGES+"/Hi/#"+urlencode({"server":origin,"key":key})
+        print("Read only" if status_only else "Check-in enabled",flush=True)
+        print("Private Pages link:",link,flush=True)
+        print("Direct fallback:",origin+"/#"+key,flush=True)
+        if "PUBLIC_ORIGIN" not in os.environ:
+            webbrowser.open(link)
+    else:
+        print("Read only" if status_only else "Check-in enabled",flush=True)
         print("Private link:",origin+"/#"+key,flush=True)
-        if "--open" in sys.argv:
+        if "PUBLIC_ORIGIN" not in os.environ and ("--open" in sys.argv or "--pages" in sys.argv or status_only):
             import webbrowser
             webbrowser.open(origin+"/#"+key)
     print("Keep this window open. Press Ctrl+C to stop.",flush=True)

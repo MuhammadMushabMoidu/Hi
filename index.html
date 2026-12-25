@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101119">
+<meta name="referrer" content="no-referrer">
 <title>Hi</title>
 <style>
 body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at center,#202234,#101119 65%)}
@@ -16,15 +17,32 @@ button.failed{background:#ffccbc;font-size:25px}
 <button aria-live="polite" type="button">Hi</button>
 <script>
 const b=document.querySelector('button')
-let key=''
-let reset
+const hosted=location.origin==='https://muhammadmushabmoidu.github.io'
+let key='', endpoint='/go', reset
 function readLink(){
   const next=location.hash.slice(1)
+  if(location.hash) history.replaceState(null,'',location.pathname+location.search)
+  const slot=hosted?'hi.pages.v1':'hi.local.v1'
+  let value=next
   try{
-    if(next) sessionStorage.setItem('k',next)
-    key=next || sessionStorage.getItem('k') || ''
-  }catch{key=next || key}
-  if(location.hash) history.replaceState(null,'','/')
+    if(!value)value=sessionStorage.getItem(slot)||''
+  }catch{}
+  key=''
+  if(hosted){
+    if(window.top!==window.self)return
+    const params=new URLSearchParams(value)
+    const server=params.get('server')||''
+    const token=params.get('key')||''
+    try{
+      const u=new URL(server)
+      if(u.origin!==server || !(u.protocol==='https:' ||
+         (u.protocol==='http:' && u.hostname==='127.0.0.1')))return
+      if(!/^[A-Za-z0-9_-]{32,}$/.test(token))return
+      endpoint=u.origin+'/go'
+      key=token
+    }catch{return}
+  }else key=value
+  try{if(key) sessionStorage.setItem(slot,value)}catch{}
   if(reset){
     clearTimeout(reset)
     reset=null
@@ -45,7 +63,7 @@ b.onclick=async()=>{
   const timer=setTimeout(()=>controller.abort(),120000)
   try{
     if(key){
-      const r=await fetch('/go',{method:'POST',cache:'no-store',redirect:'error',
+      const r=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error',
         headers:{Authorization:'Bearer '+key},signal:controller.signal})
       ok=r.ok && (await r.json()).ok===true
     }

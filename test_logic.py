@@ -66,6 +66,43 @@ class Decisions(unittest.TestCase):
     def test_no_resubmit(self):
         self.assertEqual(self.scenario("ready","saved",True),("ready",0))
 
+    def test_status_only(self):
+        with patch.multiple(app,email="example",password="fixture",pending=None,state=None,last=0,status_only=True,create=True),patch.object(app,"sync_playwright"),patch.object(app,"submit") as submit:
+            for status in ("saved","ready","unknown"):
+                app.last=0
+                submit.return_value=status
+                self.assertEqual(app.run(),status=="saved")
+                self.assertTrue(submit.call_args.kwargs["read_only"])
+
+    def test_next_morning(self):
+        yesterday = app.local_day()
+        today = yesterday + app.timedelta(days=1)
+        old_state = {"cookies":[],"origins":[{"origin":app.SITE,"localStorage":[{"name":"today","value":"saved"}]}]}
+        with patch.multiple(app,email="example",password="fixture",pending=yesterday,state=old_state,
+                            last=app.time.monotonic(),session_day=yesterday,create=True), \
+             patch.object(app,"sync_playwright") as pw, patch.object(app,"local_day",return_value=today), \
+             patch.object(app,"submit",return_value=False) as submit:
+            self.assertFalse(app.run())
+            self.assertFalse(submit.call_args.kwargs["read_only"])
+            browser=pw.return_value.__enter__.return_value.chromium.launch.return_value
+            self.assertEqual(browser.new_context.call_args.kwargs["storage_state"]["origins"],[])
+            self.assertIsNone(app.pending)
+
+    def test_midnight_during_check(self):
+        day = app.local_day()
+        def crossed(*args,**kwargs):
+            kwargs["before_click"]()
+            self.fail("Day change should interrupt submission")
+        with patch.multiple(app,email="example",password="fixture",pending=None,state=None,last=0,session_day=day,create=True), \
+             patch.object(app,"sync_playwright"),patch.object(app,"submit",side_effect=crossed), \
+             patch.object(app,"local_day",side_effect=[day,day+app.timedelta(days=1)]):
+            self.assertFalse(app.run())
+            self.assertIsNone(app.pending)
+
+    def test_afternoon_arrival(self):
+        self.assertEqual(app.classify("Today\nCame at 2:30 PM (late)\nCheck out",0),"saved")
+        self.assertEqual(app.classify("Today\nCheck in",1),"ready")
+
     def test_concurrent(self):
         with app.lock:
             self.assertFalse(app.run())
