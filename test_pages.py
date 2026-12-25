@@ -33,4 +33,10 @@ class Bridge(unittest.TestCase):
                 page.get_by_role("button",name="Hi").click()
                 page.get_by_role("button",name="OK").wait_for()
                 self.assertEqual(run.call_count,2)
+                for suffix in ['?status=1','?status=1&via=message']:
+                    page.goto(url+suffix)
+                    page.get_by_role('button',name='Hi').click()
+                    page.get_by_role('button',name='NOT').wait_for()
+                    page.get_by_text('No Safari connection.',exact=False).wait_for()
+                self.assertEqual(run.call_count,2)
                 browser.close()
