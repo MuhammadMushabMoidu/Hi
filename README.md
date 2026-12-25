@@ -4,7 +4,19 @@ Personal, manual check-in shortcut for Grovex. Only tap Hi when you are starting
 
 On each tap, the service reads the Grovex Today card. A confirmed afternoon arrival counts for the rest of that day. At the next tap after midnight India time, it discards the previous day's client-side data and pending attempts, keeps login cookies, and checks the current page again. There is no scheduled check-in.
 
-## GitHub Pages
+## iPhone with Safari
+
+This option uses your current Safari account and does not require a running computer.
+
+1. Install [Userscripts](https://apps.apple.com/app/id1463298887). Open the app once and enable the extension in Safari settings.
+2. Open [Hi.user.js](https://muhammadmushabmoidu.github.io/Hi/Hi.user.js) in Safari. Open the Safari extensions menu, choose Userscripts and install the script. Allow it on muhammadmushabmoidu.github.io and app.grovexmarketing.com. The code runs on these two sites, so review it before installation.
+3. Sign into the intended staff account on [Grovex](https://app.grovexmarketing.com/staff/attendance) in the same Safari profile. Confirm that the active account belongs to you. The script never fills your password.
+4. For a read-only test, open [Status](https://muhammadmushabmoidu.github.io/Hi/?status=1) in a new Safari tab and tap Hi. A confirmed arrival returns OK. A missing or unconfirmed arrival returns NOT. This test link never presses Check in.
+5. For a real check-in use [Hi](https://muhammadmushabmoidu.github.io/Hi/). Tap once, keep the tab visible, and allow Safari to go to Grovex and return. It only presses Check in if the Today card is ready. The script reopens the card to verify the saved time. It does not press Check out. No scheduled actions run.
+
+The extension must be enabled on both sites. Use Safari directly, outside in-app browsers. If sign-in expires, complete it on Grovex within two minutes. If a redirect drops the request or you leave the tab, check the portal directly before retrying. An uncertain submission blocks another automated attempt for the same India calendar day until an arrival can be confirmed. When in doubt use the portal directly. The script expects the English Today, Came at and Check in labels. It does not bypass location checks, MFA or any other portal requirements.
+
+## GitHub Pages with Windows
 
 The plain public page has no account access. Download the repository ZIP, extract it and use the Windows setup below. Keep only one launcher open at a time. Use Status.cmd or Start.cmd until the updated index.html has been published. Do not enter any private link into an older page.
 
