@@ -9,7 +9,11 @@ button,input:not([type=checkbox]){width:100%;margin:8px 0 18px}button{background
 output{display:block;overflow-wrap:anywhere;font-weight:600}a{color:#cbbeff}
 </style>
 <main>
-<section id="request" hidden><h1>Connect this browser</h1><p>Request a code and send it to the account owner for approval. Keep this tab open for up to five minutes.</p>
+<section id="request" hidden><h1>Connect this browser</h1><p>On your own device, enter the OWNER_KEY from Render. Access lasts 24 hours. Keep the key private.</p>
+<label>Owner key<input id="mine" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+<label><input id="write" type="checkbox"> Allow check-in when I tap Hi</label>
+<button id="connect">Connect this device</button>
+<p>For approval from another device, request a code and keep this tab open.</p>
 <button id="start">Get code</button></section>
 <section id="owner" hidden><h1>Approve a browser</h1><p>Only approve a code you requested from a trusted browser. Permission lasts 24 hours.</p>
 <label>Pairing code<input id="code" maxlength="12" autocomplete="off"></label>
@@ -17,17 +21,43 @@ output{display:block;overflow-wrap:anywhere;font-weight:600}a{color:#cbbeff}
 <label><input type="checkbox" id="allow"> Allow check-in as well as reading today’s status</label>
 <button id="grant">Approve</button></section>
 <output aria-live="polite"></output>
-<a href="/?status=1" hidden>Test status only</a>
+<a id="test" href="/?status=1" hidden>Test status only</a>
+<p><a id="home" href="/" hidden>Return to Hi</a></p>
+<a href="https://app.grovexmarketing.com/staff/attendance">Open Grovex manually</a>
 </main>
 <script>
 const el=id=>document.getElementById(id), out=document.querySelector('output')
 el(location.pathname==='/pair'?'request':'owner').hidden=false
 async function post(path,data={}){
- const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Hi':'1'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)})
- if(!res.ok)throw Error()
+ const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Hi':'1'},body:JSON.stringify(data),redirect:'error',signal:AbortSignal.timeout?.(15000)})
+ if(!res.ok)throw Error(String(res.status))
  return res.json()
 }
+function connected(mode){
+ el('request').hidden=true
+ out.textContent=mode==='live'?'Connected. Tap Hi to check in.':'Connected for status only.'
+ el('test').hidden=false
+ el('home').hidden=false
+}
+el('connect').onclick=async()=>{
+ const owner=el('mine').value.trim()
+ if(!owner){out.textContent='Enter your Render owner key.';return}
+ const allow=el('write').checked
+ el('mine').value=''
+ el('connect').disabled=el('start').disabled=true
+ out.textContent='Connecting…'
+ try{
+  const {code}=await post('/pair')
+  await post('/approve',{owner,code,allow})
+  const result=await post('/claim')
+  if(result.ok!==true)throw Error()
+  connected(result.mode)
+ }catch(e){
+  out.textContent=e.message==='403'?'Approval failed. Check the owner key.':e.message==='401'?'Allow cookies and try again.':'Connection failed. Try again or open Grovex.'
+ }finally{el('connect').disabled=el('start').disabled=false}
+}
 el('start').onclick=async()=>{
+ el('connect').disabled=true
  el('start').disabled=true
  try{
   const r=await post('/pair')
@@ -37,15 +67,13 @@ el('start').onclick=async()=>{
    await new Promise(done=>setTimeout(done,3500))
    const result=await post('/claim')
    if(result.ok){
-    out.textContent=result.mode==='live'?'Connected. Check-in enabled.':'Connected. Read only.'
-    document.querySelector('a').hidden=false
-    el('start').hidden=true
+    connected(result.mode)
     return
    }
   }
  }catch{}
  out.textContent='Connection expired or unavailable. Request another code.'
- el('start').disabled=false
+ el('connect').disabled=el('start').disabled=false
 }
 el('grant').onclick=async()=>{
  const body={code:el('code').value,owner:el('secret').value,allow:el('allow').checked}

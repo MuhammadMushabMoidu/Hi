@@ -77,7 +77,7 @@ b.onclick=async()=>{
         headers:{'X-Hi':'1','Content-Type':'application/json'},body:'{}',signal:controller.signal})
       if(r.status===401 || r.status===503){
         if(!statusTest){
-          location.assign(portal)
+          location.assign(r.status===401?'/pair':portal)
           opening=true
           return
         }
